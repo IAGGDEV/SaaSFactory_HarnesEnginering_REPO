@@ -6,11 +6,11 @@
 
 ## C1 — El arnés está completo
 
-- [ ] Existen los 4 archivos base: `AGENTS.md`, `init.sh`, `feature_list.json`,
-      `progress/current.md`.
+- [ ] Existen los 4 archivos base: `system_protocol.md`, `env_validator.sh`,
+      `feature_list.json`, `progress/current.md`.
 - [ ] Existen los 3 docs: `docs/architecture.md`, `docs/conventions.md`,
       `docs/verification.md`.
-- [ ] `./init.sh` termina con exit code 0.
+- [ ] `./env_validator.sh` termina con exit code 0.
 
 ## C2 — El estado es coherente
 
@@ -37,7 +37,8 @@
 
 - [ ] No hay archivos sin trackear sospechosos (`*.tmp`, `__pycache__`
       fuera del `.gitignore`).
-- [ ] `progress/history.md` tiene una entrada por la última sesión.
+- [ ] `progress/history.md` tiene una entrada estructurada (timestamp · run_id ·
+      severidad) por la última sesión.
 - [ ] La última feature trabajada está reflejada en su estado correcto.
 
 ---

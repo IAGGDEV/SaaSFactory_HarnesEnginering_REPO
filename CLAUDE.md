@@ -22,16 +22,18 @@ implementar.
 
 ### Protocolo de arranque (al recibir la primera tarea)
 
-1. Lee `AGENTS.md` para orientarte.
+1. Lee `system_protocol.md` para orientarte.
 2. Lee `feature_list.json` y `progress/current.md`.
-3. Ejecuta `./init.sh`. Si falla, paras y reportas.
-4. Aplica la tabla de escalado de `.claude/agents/leader.md`.
+3. Ejecuta `./env_validator.sh`. Si el exit code ≠ 0, paras, citas el reporte
+   de diagnóstico (`progress/diagnostics/<run_id>.md`) y reportas.
+4. Aplica la tabla de decisión de `.claude/agents/leader.md`.
 
 ### Regla anti-teléfono-descompuesto
 
 Cuando lances subagentes, instrúyeles para **escribir resultados en archivos**
 (p. ej. `progress/explore_<tema>.md`) y devolverte solo la referencia, no el
-contenido. Ver `scripts/demo_orchestration.py` para el patrón.
+contenido. Ver la sección homónima de `.claude/agents/leader.md` para la
+plantilla exacta.
 
 ### Cuándo NO aplica este rol
 

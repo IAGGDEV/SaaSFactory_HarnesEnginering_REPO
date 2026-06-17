@@ -60,8 +60,22 @@ class NoteNotFound(NoteError):
 El CLI captura excepciones del dominio, imprime mensaje a `stderr` y sale
 con código 1. Nunca propaga stack traces al usuario.
 
-## Comentarios
+## Documentación y comentarios
 
-Por defecto **no** se escriben. Solo se permiten cuando explican un *por qué*
-no obvio (p. ej. workaround documentado, invariante sutil). Los nombres deben
-hacer el resto.
+Estándar empresarial: la documentación es un **artefacto de primera clase** que
+el revisor evalúa, no un adorno. Se rige por la regla *qué vs. por qué*.
+
+- **Docstrings de módulo y de función público (obligatorio).** No describen el
+  *qué* obvio ("suma dos números"), sino la **justificación arquitectónica**: la
+  responsabilidad de la capa, el invariante que protege la función y la decisión
+  de diseño no evidente. Una línea de propósito + el *por qué* cuando aporta.
+- **Comentarios inline (excepcionales).** Solo para un *por qué* no obvio que no
+  cabe en un docstring: un workaround documentado, una elección de orden sutil,
+  una trampa del runtime. Nunca para narrar línea a línea lo que el código ya
+  dice.
+- **Prohibido:** comentarios decorativos, banners ASCII dentro de funciones,
+  `# TODO`/`# FIXME` sin contexto ni dueño, y comentario que repita el nombre
+  del símbolo. Los nombres siguen haciendo el grueso del trabajo.
+
+> Criterio del revisor: un docstring que solo parafrasea la firma se rechaza
+> igual que un comentario decorativo. Si no explica una razón, sobra.

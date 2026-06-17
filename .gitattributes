@@ -1,0 +1,10 @@
+# Normalización de saltos de línea para un arnés multiplataforma.
+# Justificación: los scripts del arnés son bash. Si git los entrega con CRLF
+# en un checkout Windows, el intérprete falla con errores `\r`. Forzamos LF
+# en todo el texto para que el repositorio se comporte igual en cualquier SO.
+* text=auto eol=lf
+
+*.sh   text eol=lf
+*.py   text eol=lf
+*.md   text eol=lf
+*.json text eol=lf

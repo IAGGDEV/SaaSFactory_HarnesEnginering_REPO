@@ -50,13 +50,15 @@ rm /tmp/notes_demo.json
 - ❌ Test que solo verifica que la función no lanza excepción. → tiene que
   comprobar el resultado concreto.
 - ❌ `mock` del filesystem. → usa `tempfile.TemporaryDirectory()` real.
-- ❌ Marcar la feature como `done` sin pasar `./init.sh`.
+- ❌ Marcar la feature como `done` sin pasar `./env_validator.sh`.
 
 ## Verificación final antes de cerrar
 
 ```bash
-./init.sh           # debe terminar con [OK] Entorno listo
+./env_validator.sh   # debe terminar con exit code 0 y "Entorno apto"
 ```
 
-Si `./init.sh` está rojo, **no** marques nada como `done`. Anota el bloqueo
-en `progress/current.md` con estado `blocked` en `feature_list.json`.
+Si `./env_validator.sh` termina con exit code ≠ 0, **no** marques nada como
+`done`. Lee el reporte de diagnóstico en `progress/diagnostics/<run_id>.md`,
+anota el bloqueo en `progress/current.md` y pon la feature en estado `blocked`
+en `feature_list.json`.

@@ -1,18 +1,19 @@
-# AGENTS.md — Mapa de navegación para agentes de IA
+# system_protocol.md — Protocolo de navegación para agentes de IA
 
-> Este archivo es el **punto de entrada** para cualquier agente que trabaje en este
-> repositorio. NO es una biblia de reglas: es un **mapa**. Lee solo lo que
-> necesites cuando lo necesites (divulgación progresiva).
+> Punto de entrada para cualquier agente que trabaje en este repositorio.
+> NO es una biblia de reglas: es un **mapa** de divulgación progresiva. Lee
+> solo lo que necesites, cuando lo necesites.
 
 ---
 
 ## 1. Antes de empezar (obligatorio)
 
-1. Ejecuta `./init.sh` y verifica que termina sin errores. Si falla, **para**
-   y resuelve el entorno antes de tocar código.
-2. Lee `progress/current.md` para entender en qué estado quedó la última sesión.
-3. Lee `feature_list.json` y elige **una** tarea con estado `pending`. No
-   trabajes en más de una a la vez.
+1. Ejecuta `./env_validator.sh` y verifica que termina con exit code 0. Si
+   falla, **detente**: lee el reporte de diagnóstico en
+   `progress/diagnostics/<run_id>.md` y resuelve el entorno antes de tocar código.
+2. Lee `progress/current.md` para entender el estado de la última sesión.
+3. Lee `feature_list.json` y elige **una** tarea con estado `pending`. Nunca
+   más de una a la vez.
 
 ## 2. Mapa del repositorio
 
@@ -20,24 +21,26 @@
 |------------------------------|-----------------------------------------------------------|---------------|
 | `feature_list.json`          | Lista de tareas con estado (pending / in_progress / done) | Siempre, al empezar |
 | `progress/current.md`        | Estado de la sesión actual                                | Siempre, al empezar |
-| `progress/history.md`        | Bitácora append-only de sesiones anteriores               | Si necesitas contexto histórico |
+| `progress/history.md`        | Registro estructurado append-only (timestamp · run_id · severidad) | Si necesitas contexto histórico o auditoría |
+| `progress/diagnostics/`      | Reportes de fallo generados por `env_validator.sh`        | Cuando una validación falla |
 | `docs/architecture.md`       | Qué significa "hacer un buen trabajo" en este proyecto    | Antes de implementar |
-| `docs/conventions.md`        | Reglas de estilo, nombres, estructura                     | Antes de escribir código |
+| `docs/conventions.md`        | Reglas de estilo, nombres, estructura y documentación     | Antes de escribir código |
 | `docs/verification.md`       | Cómo verificar que tu trabajo funciona                    | Antes de declarar una tarea como `done` |
 | `CHECKPOINTS.md`             | Criterios objetivos de "estado final correcto"            | Para auto-evaluarte |
+| `env_validator.sh`           | Validación de entorno y verificación ejecutable           | Al empezar y antes de cerrar |
 | `.claude/agents/`            | Definiciones de subagentes (líder, implementador, revisor) | Si orquestas trabajo |
-| `scripts/demo_orchestration.py` | Demo del patrón Líder-Trabajador con escritura en disco | Para entender la regla anti-teléfono-descompuesto |
 | `src/`                       | Código de la aplicación                                   | Para implementar |
 | `tests/`                     | Tests automáticos                                         | Para verificar |
 
 ## 3. Reglas duras (no negociables)
 
 - **Una sola feature a la vez.** No mezcles cambios de varias tareas en la misma sesión.
-- **No declares una tarea `done` sin pruebas verdes.** Ejecuta `./init.sh` y
-  asegúrate de que el bloque de tests pasa al 100%.
+- **No declares una tarea `done` sin pruebas verdes.** Ejecuta `./env_validator.sh`
+  y asegúrate de que la batería de tests pasa al 100% (exit code 0).
 - **Documenta lo que haces** en `progress/current.md` mientras trabajas, no al final.
 - **Deja el repositorio limpio** antes de cerrar la sesión (ver §5).
-- **Si no sabes algo, busca en `docs/`** antes de inventarlo.
+- **Si no sabes algo, búscalo en `docs/`** antes de inventarlo. No asumas APIs,
+  rutas ni resultados: verifícalos leyendo el archivo.
 
 ## 4. Cómo elegir una tarea
 
@@ -53,9 +56,10 @@
 
 Antes de terminar:
 
-1. Ejecuta `./init.sh` — todo verde.
+1. Ejecuta `./env_validator.sh` — exit code 0.
 2. Si la tarea está acabada: marca `status: "done"` en `feature_list.json`.
-3. Mueve el resumen de `progress/current.md` al final de `progress/history.md`.
+3. Registra el cierre de sesión en `progress/history.md` siguiendo el esquema
+   estructurado (timestamp UTC · run_id · severidad · componente).
 4. Vacía `progress/current.md` dejando solo la plantilla.
 5. No dejes archivos temporales, ni `print()` de debug, ni TODOs sin contexto.
 

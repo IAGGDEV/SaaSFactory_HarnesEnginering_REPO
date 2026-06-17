@@ -11,17 +11,19 @@ aplicados a un CLI minimalista de notas en Python.
 
 | Pilar | Manifestación en este repo |
 |-------|----------------------------|
-| **1. El repositorio ES el sistema** | `AGENTS.md`, `init.sh`, `feature_list.json`, `progress/`, `docs/` |
+| **1. El repositorio ES el sistema** | `system_protocol.md`, `env_validator.sh`, `feature_list.json`, `progress/`, `docs/` |
 | **2. Orquestación multi-agente**    | `.claude/agents/leader.md`, `implementer.md`, `reviewer.md` |
-| **3. Supervisión y mejora**         | `CHECKPOINTS.md`, hooks en `.claude/settings.json`, `tests/` |
+| **3. Supervisión y mejora**         | `CHECKPOINTS.md`, hooks en `.claude/settings.json`, `tests/`, logging estructurado en `progress/history.md` |
 
 ## Para empezar
 
 ```bash
-./init.sh
+./env_validator.sh
 ```
 
-Si todo está verde, abre `AGENTS.md` y sigue desde ahí.
+Si termina con exit code 0 ("Entorno apto"), abre `system_protocol.md` y sigue
+desde ahí. Si falla, lee el reporte de diagnóstico que deja en
+`progress/diagnostics/<run_id>.md`.
 
 ## Para usar la app (humanos)
 
@@ -38,7 +40,7 @@ edita código).
 
 Receta rápida:
 
-1. `./init.sh` — debe terminar verde.
+1. `./env_validator.sh` — debe terminar con exit code 0.
 2. Abre `feature_list.json` y deja al menos una feature con `status: "pending"`.
    Si todas están en `done`, añade una nueva al final del array o cambia el
    estado de una existente para reabrirla.
@@ -59,7 +61,8 @@ Dónde queda la traza de cada subagente (esto es la "visualización" persistente
 | `progress/impl_<feature>.md`     | implementer      | Archivos tocados + output de los tests              |
 | `progress/review_<feature>.md`   | reviewer         | Checklist contra `docs/` y `CHECKPOINTS.md`         |
 | `feature_list.json`              | implementer      | `pending` → `in_progress` → `done`                  |
-| `progress/history.md`            | leader           | Resumen append-only al cerrar la sesión             |
+| `progress/history.md`            | leader + `env_validator.sh` | Registro estructurado append-only (timestamp · run_id · severidad) |
+| `progress/diagnostics/<run_id>.md` | `env_validator.sh` | Autopsia detallada cuando una validación falla   |
 
 Abre `progress/` en tu editor mientras Claude trabaja: cada informe aparece
 en cuanto el subagente termina. Así puedes auditar paso a paso quién decidió
@@ -69,16 +72,17 @@ qué — el contenido no circula por chat, vive en disco y queda versionado.
 
 ```
 .
-├── AGENTS.md              # Mapa para agentes (divulgación progresiva)
+├── system_protocol.md     # Protocolo de navegación para agentes (divulgación progresiva)
 ├── CHECKPOINTS.md         # Criterios de "estado final correcto"
 ├── feature_list.json      # Alcance: una feature a la vez
-├── init.sh                # Verificación e inicialización
+├── env_validator.sh       # Validación de entorno + verificación + diagnóstico
 ├── progress/
 │   ├── current.md         # Sesión activa (estado vivo)
-│   └── history.md         # Bitácora append-only
+│   ├── history.md         # Registro estructurado append-only (ts · run_id · severidad)
+│   └── diagnostics/       # Reportes de fallo por run_id (generados, gitignored)
 ├── docs/
 │   ├── architecture.md    # Qué significa "buen trabajo"
-│   ├── conventions.md     # Estilo, nombres, errores
+│   ├── conventions.md     # Estilo, nombres, errores, documentación
 │   └── verification.md    # Cómo demostrar que funciona
 ├── .claude/
 │   ├── agents/            # Definiciones de líder, implementador, revisor
@@ -95,14 +99,17 @@ qué — el contenido no circula por chat, vive en disco y queda versionado.
 
 ## Aprendizajes que ilustra este proyecto
 
-- **Divulgación progresiva** en `AGENTS.md`: el agente no recibe todas las
-  reglas de golpe, recibe un mapa para buscarlas bajo demanda.
-- **Una feature a la vez** validado por `init.sh` (rechaza más de un
+- **Divulgación progresiva** en `system_protocol.md`: el agente no recibe todas
+  las reglas de golpe, recibe un mapa para buscarlas bajo demanda.
+- **Una feature a la vez** validado por `env_validator.sh` (rechaza más de un
   `in_progress` en `feature_list.json`).
 - **Estado en disco**, no en chat: `progress/current.md` y `history.md`
   sobreviven a reinicios y context windows reventadas.
-- **Verificación ejecutable**: `init.sh` corre los tests reales, no se fía
-  de lo que diga el agente.
+- **Verificación ejecutable**: `env_validator.sh` corre los tests reales, no se
+  fía de lo que diga el agente, y detecta el intérprete de Python disponible.
+- **Observabilidad estructurada**: cada ejecución emite un log con timestamp,
+  `run_id` y severidad; ante un fallo genera un reporte de diagnóstico
+  autocontenido antes de abortar.
 - **Patrón Líder-Trabajador-Revisor**: el líder no implementa, el
   implementador no se autoaprueba, el revisor no edita código.
 - **Anti teléfono-descompuesto**: los subagentes escriben sus resultados

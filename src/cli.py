@@ -1,4 +1,13 @@
-"""Interfaz de línea de comandos."""
+"""Capa de interfaz: traduce argv en operaciones de dominio y de vuelta.
+
+Justificación arquitectónica: este módulo es el único que conoce `argparse` y
+`stdout`/`stderr`. No contiene lógica de negocio (vive en `notes`) ni de I/O de
+almacenamiento (vive en `storage`); se limita a orquestar. Cada handler `cmd_*`
+sigue el mismo patrón —cargar, transformar en memoria, guardar— para que el
+repositorio se parezca a sí mismo y el modelo predictivo (humano o IA) no tenga
+que aprender excepciones. Los errores no se manejan aquí caso por caso: se
+lanzan como excepciones de dominio y `main` las embudará en un único punto.
+"""
 from __future__ import annotations
 
 import argparse
@@ -9,6 +18,12 @@ from src.notes import Note, NoteError, NoteNotFound
 
 
 def cmd_add(args: argparse.Namespace) -> int:
+    """Crea y persiste una nota; emite su id a stdout.
+
+    La asignación del id se delega a `Note.new` (regla de dominio), no al CLI.
+    El id impreso es el resultado contractual que un script aguas arriba puede
+    capturar para encadenar operaciones.
+    """
     notes = storage.load()
     note = Note.new(args.title, args.body, notes)
     notes.append(note.to_dict())
@@ -18,6 +33,12 @@ def cmd_add(args: argparse.Namespace) -> int:
 
 
 def cmd_list(args: argparse.Namespace) -> int:
+    """Lista todas las notas en formato tabular separado por tabuladores.
+
+    El TSV (`id\\tcreated_at\\ttitle`) se elige por ser amigable a `cut`/`awk`.
+    Una lista vacía imprime nada y sale con 0: la ausencia de notas es un estado
+    válido, no un error.
+    """
     notes = storage.load()
     for n in notes:
         print(f"{n['id']}\t{n['created_at']}\t{n['title']}")
@@ -25,6 +46,12 @@ def cmd_list(args: argparse.Namespace) -> int:
 
 
 def cmd_show(args: argparse.Namespace) -> int:
+    """Muestra una nota por id.
+
+    Ante un id inexistente lanza `NoteNotFound` en vez de devolver `None` o
+    imprimir vacío: el fallo es explícito y `main` lo convierte en exit code 1,
+    de modo que el llamador puede distinguir "no existe" de "existe pero vacía".
+    """
     notes = storage.load()
     for n in notes:
         if n["id"] == args.id:
@@ -36,6 +63,12 @@ def cmd_show(args: argparse.Namespace) -> int:
 
 
 def cmd_delete(args: argparse.Namespace) -> int:
+    """Elimina una nota por id reconstruyendo la lista por filtrado.
+
+    No muta la lista in situ (coherente con la inmutabilidad del dominio). La
+    comparación de longitudes detecta el caso "id inexistente" sin un segundo
+    recorrido, y lo eleva a `NoteNotFound` para no borrar silenciosamente nada.
+    """
     notes = storage.load()
     remaining = [n for n in notes if n["id"] != args.id]
     if len(remaining) == len(notes):
@@ -46,6 +79,13 @@ def cmd_delete(args: argparse.Namespace) -> int:
 
 
 def cmd_search(args: argparse.Namespace) -> int:
+    """Busca por substring (case-insensitive) en título y cuerpo.
+
+    La normalización a minúsculas en ambos lados hace la búsqueda insensible a
+    mayúsculas sin alterar los datos. "Sin coincidencias" se modela como
+    `NoteNotFound` (exit 1) a propósito: permite a un script ramificar por
+    código de salida en lugar de parsear stdout.
+    """
     notes = storage.load()
     query = args.query.lower()
     matches = [n for n in notes if query in n["title"].lower() or query in n["body"].lower()]
@@ -57,6 +97,14 @@ def cmd_search(args: argparse.Namespace) -> int:
 
 
 def cmd_edit(args: argparse.Namespace) -> int:
+    """Edita título y/o cuerpo de una nota preservando su identidad.
+
+    Tres decisiones de diseño no obvias: (1) el valor centinela `None` distingue
+    "flag omitido" de "fijar a cadena vacía", que es un valor legítimo para
+    `--body`; (2) si no se pasa ningún flag se lanza `NoteError` temprano para no
+    reescribir la nota sin cambios; (3) "editar" no muta: se construye una `Note`
+    nueva preservando `id` y `created_at`, respetando la inmutabilidad del modelo.
+    """
     if args.title is None and args.body is None:
         raise NoteError("debes pasar --title y/o --body")
     notes = storage.load()
@@ -76,6 +124,12 @@ def cmd_edit(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Define el árbol de subcomandos y los cablea a sus handlers.
+
+    Cada subcomando registra su handler vía `set_defaults(func=...)`. Esto
+    convierte a `main` en un despachador genérico y delgado: añadir un comando
+    no toca `main`, solo este constructor (principio open/closed).
+    """
     parser = argparse.ArgumentParser(prog="notes", description="CLI minimalista de notas.")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -109,6 +163,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Punto de entrada: despacha al handler y embuda los errores de dominio.
+
+    Único lugar donde se capturan `NoteError` (y sus subclases): se imprime el
+    mensaje a `stderr` y se devuelve exit code 1. Centralizar aquí el manejo
+    garantiza que el usuario jamás vea un stack trace y que todo fallo de dominio
+    tenga un contrato de salida uniforme, sin repetir try/except en cada handler.
+    """
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

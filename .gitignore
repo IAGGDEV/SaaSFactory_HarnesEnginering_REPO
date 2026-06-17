@@ -5,3 +5,9 @@ __pycache__/
 *.tmp
 .DS_Store
 .venv/
+
+# Reportes de diagnóstico generados por env_validator.sh: son artefactos
+# forenses por ejecución (run_id). Se conserva la carpeta (.gitkeep) pero no
+# los reportes individuales; el puntero queda en progress/history.md.
+progress/diagnostics/*.md
+!progress/diagnostics/.gitkeep
